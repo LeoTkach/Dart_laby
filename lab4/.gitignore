@@ -1,0 +1,7 @@
+.dart_tool/
+build/
+.packages
+*.exe
+shop_stock.exe
+.DS_Store
+data/shot/

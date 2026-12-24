@@ -1,5 +1,6 @@
 .DS_Store
 **/.dart_tool/
 **/build/
+**/__pycache__/
 knmz.docx
 shop_stock/

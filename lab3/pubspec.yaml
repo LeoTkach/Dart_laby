@@ -1,0 +1,11 @@
+name: shop_stock
+description: Складські залишки крамниці. Лабораторна робота 3, асинхронна обробка.
+publish_to: none
+version: 0.3.0
+
+environment:
+  sdk: ^3.13.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

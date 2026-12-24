@@ -1,0 +1,10 @@
+$ dart test --reporter expanded
+00:00 +0: loading test/shop_test.dart
+00:00 +0: test/shop_test.dart: AsyncRepository save і load повертають той самий товар
+00:00 +1: test/shop_test.dart: AsyncRepository load невідомого артикула дає null
+00:00 +2: test/shop_test.dart: AsyncRepository delete прибирає запис
+00:00 +3: test/shop_test.dart: AsyncRepository повторний save замінює кількість
+00:00 +4: test/shop_test.dart: потік складу watchAll зберігає порядок збереження
+00:00 +5: test/shop_test.dart: потік складу генератор віддає помилку
+00:00 +6: test/shop_test.dart: потік складу конвеєр лишає короткі залишки
+00:00 +7: All tests passed!

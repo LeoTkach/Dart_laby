@@ -1,0 +1,29 @@
+$ dart run bin/shop_stock.dart
+Збережено 15
+Завантажено Чай чорний
+Послідовно 1507 мс
+Future.wait 505 мс
+Future.wait спіймав StateError: Bad state: полиця DET-2 недоступна
+ParallelWaitError values [TEA-1, null, MILK-2]
+ParallelWaitError errors [null, Bad state: полиця DET-2 недоступна, null]
+Одразу після save без очікування length 0
+Після паузи length 1
+try навколо виклику без await не зайшов у catch
+помилка випливла пізніше, уже поза try: Bad state: збій запису
+await for
+  TEA-1
+  MILK-2
+  COF-3
+генератор створено, підписки ще немає
+генератор стартував
+Події до підписки надходження, продаж, інвентаризація
+Після cancel отримано 1
+await for зупинився на Bad state: збій датчика, встиг [1, 2]
+listen onError Bad state: збій датчика, далі слухає
+listen зібрав [1, 2, 3]
+Друга підписка: Bad state: Stream has already been listened to.
+Broadcast отримали 1 і 1
+Конвеєр JUC-4, BUN-2
+Синхронно 216 мс, score 961311872
+Isolate.run 199 мс, score 961311872
+Після Isolate.run processed у main дорівнює 0

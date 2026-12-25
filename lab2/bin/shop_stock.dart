@@ -9,10 +9,9 @@ void main() {
   final rejected = <String>[];
 
   for (final line in rawLines) {
-    final parsed = parseCsv(line);
-    final item = parsed.item;
+    final (:item, :error) = parseCsv(line);
     if (item == null) {
-      rejected.add(parsed.error ?? 'битий рядок');
+      rejected.add(error ?? 'битий рядок');
       continue;
     }
     repo.add(item);
@@ -47,7 +46,15 @@ void main() {
     price: 45.5,
     suppliedOn: DateTime.utc(2026, 11, 2),
   );
-  final second = StockItem.cached(
+  final sameAgain = StockItem.cached(
+    sku: 'TEA-1',
+    name: 'Чай чорний',
+    category: 'напої',
+    quantity: 24,
+    price: 45.5,
+    suppliedOn: DateTime.utc(2026, 11, 2),
+  );
+  final other = StockItem.cached(
     sku: 'TEA-1',
     name: 'інша назва',
     category: 'напої',
@@ -55,7 +62,8 @@ void main() {
     price: 1,
     suppliedOn: DateTime.utc(2026, 1, 1),
   );
-  stdout.writeln('Кеш повернув той самий об\'єкт ${identical(first, second)}');
+  stdout.writeln('Кеш з тими самими полями ${identical(first, sameAgain)}');
+  stdout.writeln('Кеш з іншою назвою і кількістю ${identical(first, other)}');
 
   final sameA = StockItem.fromCsv('TEA-1|Чай чорний|напої|24|45.50|2026-11-02');
   final sameB = StockItem.fromCsv('TEA-1|Чай чорний|напої|24|45.50|2026-11-02');

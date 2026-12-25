@@ -34,7 +34,8 @@ class StockItem({
   /// Дата останнього постачання.
   required final DateTime suppliedOn,
 }) extends Identifiable with Labeled {
-  static final Map<String, StockItem> _cache = {};
+  static final Map<(String, String, String, int, double, DateTime), StockItem>
+  _cache = {};
 
   /// Порожній товар, коли рядок не вдалося розібрати.
   static final empty = StockItem(
@@ -61,15 +62,14 @@ class StockItem({
 
   /// Розбирає рядок CSV. Битий рядок дає [FormatException].
   factory StockItem.fromCsv(String line) {
-    final parsed = parseCsv(line);
-    final item = parsed.item;
+    final (:item, :error) = parseCsv(line);
     if (item == null) {
-      throw FormatException(parsed.error ?? 'битий рядок', line);
+      throw FormatException(error ?? 'битий рядок', line);
     }
     return item;
   }
 
-  /// Повертає вже створений товар з тим самим артикулом або кладе новий у кеш.
+  /// Повертає вже створений товар з тими самими полями або кладе новий у кеш.
   factory StockItem.cached({
     required String sku,
     required String name,
@@ -78,8 +78,9 @@ class StockItem({
     required double price,
     required DateTime suppliedOn,
   }) {
+    final key = (sku, name, category, quantity, price, suppliedOn);
     return _cache.putIfAbsent(
-      sku,
+      key,
       () => StockItem(
         sku: sku,
         name: name,
@@ -93,7 +94,8 @@ class StockItem({
 
   /// Розбирає рядок і при помилці повертає [empty].
   factory StockItem.parseOrEmpty(String line) {
-    return parseCsv(line).item ?? empty;
+    final (:item, error: _) = parseCsv(line);
+    return item ?? empty;
   }
 
   @override

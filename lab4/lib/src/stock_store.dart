@@ -22,12 +22,21 @@ class StockStore {
     if (text.trim().isEmpty) {
       return [];
     }
-    final decoded = jsonDecode(text);
-    final list = decoded as List<Object?>;
-    return [
-      for (final entry in list)
-        StockItem.fromJson(entry as Map<String, Object?>),
-    ];
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } on FormatException {
+      throw FormatException('stock.json не є коректним JSON', text);
+    }
+    try {
+      final list = decoded as List<Object?>;
+      return [
+        for (final entry in list)
+          StockItem.fromJson(entry as Map<String, Object?>),
+      ];
+    } on TypeError {
+      throw const FormatException('stock.json має неправильну форму');
+    }
   }
 
   /// Записує весь список. Попередній вміст замінюється.

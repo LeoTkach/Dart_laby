@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:args/args.dart';
@@ -10,15 +11,25 @@ import 'stock_store.dart';
 /// Розбір аргументів і виконання команд. Повертає код завершення, сам не виходить.
 class ShopCli {
   /// [source] підміняється в тестах. Без нього команда import-api ходить у DummyJSON.
+  /// [openClient] теж підміняється в тестах. Бойовий запуск створює `http.Client`.
   ShopCli({
     this.source,
+    http.Client Function()? openClient,
+    this.catalogTimeout = DummyJsonCatalog.defaultTimeout,
     StringSink? output,
     StringSink? error,
-  })  : output = output ?? stdout,
+  })  : openClient = openClient ?? http.Client.new,
+        output = output ?? stdout,
         error = error ?? stderr;
 
   /// Зовнішній каталог. `null` означає живий DummyJSON.
   final ProductSource? source;
+
+  /// Фабрика клієнта для живого запиту. Клієнт закриває сама команда.
+  final http.Client Function() openClient;
+
+  /// Ліміт очікування DummyJSON. У тестах його можна зменшити.
+  final Duration catalogTimeout;
 
   /// Звичайний вивід.
   final StringSink output;
@@ -63,9 +74,15 @@ class ShopCli {
     } on FormatException catch (failure) {
       error.writeln(failure.message);
       return 1;
+    } on FileSystemException catch (failure) {
+      error.writeln('файл недоступний: ${failure.path ?? failure.message}');
+      return 1;
     } on StateError catch (failure) {
       error.writeln(failure.message);
       return 1;
+    } on TimeoutException catch (failure) {
+      error.writeln('запит не вклався в час: ${failure.message ?? 'timeout'}');
+      return 2;
     } on SocketException catch (failure) {
       error.writeln('немає зʼєднання: ${failure.message}');
       return 2;
@@ -131,8 +148,21 @@ class ShopCli {
   }
 
   Future<int> _importApi(StockStore store) async {
-    final catalog = source ?? DummyJsonCatalog(http.Client());
-    final items = await catalog.fetch();
+    final injected = source;
+    if (injected != null) {
+      return _storeImported(store, await injected.fetch());
+    }
+    final client = openClient();
+    try {
+      final items =
+          await DummyJsonCatalog(client, timeout: catalogTimeout).fetch();
+      return await _storeImported(store, items);
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<int> _storeImported(StockStore store, List<StockItem> items) async {
     var added = 0;
     for (final item in items) {
       if (await store.findBySku(item.sku) != null) {

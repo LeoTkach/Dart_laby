@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -163,6 +164,91 @@ void main() {
     expect(catalog.fetch, throwsA(isA<http.ClientException>()));
   });
 
+  test('тіло не тієї форми стає FormatException', () async {
+    final catalog = DummyJsonCatalog(
+      _ScriptedClient(http.Response('{"products":{}}', 200)),
+    );
+    expect(catalog.fetch, throwsFormatException);
+  });
+
+  test('запит без відповіді дає TimeoutException', () async {
+    final catalog = DummyJsonCatalog(
+      _SlowClient(),
+      timeout: const Duration(milliseconds: 20),
+    );
+    expect(catalog.fetch, throwsA(isA<TimeoutException>()));
+  });
+
+  test('stock.json не тієї форми дає FormatException', () async {
+    await File('${temp.path}/stock.json').writeAsString('{"sku":"TEA-1"}');
+    final store = StockStore(temp.path);
+    expect(store.loadAll, throwsFormatException);
+  });
+
+  test('list на битому stock.json завершується кодом 1', () async {
+    await File('${temp.path}/stock.json').writeAsString('{"sku":"TEA-1"}');
+    final err = StringBuffer();
+    final code = await ShopCli(error: err).run(['--file', temp.path, 'list']);
+    expect(code, 1);
+    expect(err.toString(), contains('stock.json'));
+  });
+
+  test('import-lines без файлу завершується кодом 1', () async {
+    final err = StringBuffer();
+    final code = await ShopCli(error: err).run([
+      '--file',
+      temp.path,
+      'import-lines',
+      '--path',
+      '${temp.path}/немає.txt',
+    ]);
+    expect(code, 1);
+    expect(err.toString(), contains('файл недоступний'));
+  });
+
+  test('import-api закриває клієнт у finally', () async {
+    final client = _ScriptedClient(
+      http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'products': [
+              {
+                'id': 7,
+                'title': 'Цукор',
+                'category': 'крупи',
+                'stock': 4,
+                'price': 28,
+              },
+            ],
+          }),
+        ),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    );
+    final out = StringBuffer();
+    final code = await ShopCli(
+      openClient: () => client,
+      output: out,
+    ).run(['--file', temp.path, 'import-api']);
+    expect(code, 0);
+    expect(client.closed, isTrue);
+    expect(out.toString(), contains('з каталогу додано 1'));
+  });
+
+  test('тайм-аут import-api дає код 2 і теж закриває клієнт', () async {
+    final client = _SlowClient();
+    final err = StringBuffer();
+    final code = await ShopCli(
+      openClient: () => client,
+      catalogTimeout: const Duration(milliseconds: 20),
+      error: err,
+    ).run(['--file', temp.path, 'import-api']);
+    expect(code, 2);
+    expect(client.closed, isTrue);
+    expect(err.toString(), contains('не вклався в час'));
+  });
+
   group('HTTP', () {
     test('GET /items фільтрує категорію', () async {
       final store = StockStore(temp.path);
@@ -231,6 +317,7 @@ class _ScriptedClient extends http.BaseClient {
   final http.Response? response;
   final Object? error;
   int calls = 0;
+  bool closed = false;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -248,5 +335,25 @@ class _ScriptedClient extends http.BaseClient {
       body.statusCode,
       headers: body.headers,
     );
+  }
+
+  @override
+  void close() {
+    closed = true;
+  }
+}
+
+class _SlowClient extends http.BaseClient {
+  bool closed = false;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    return http.StreamedResponse(const Stream<List<int>>.empty(), 200);
+  }
+
+  @override
+  void close() {
+    closed = true;
   }
 }

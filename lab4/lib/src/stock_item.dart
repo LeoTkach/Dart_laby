@@ -55,14 +55,18 @@ class StockItem {
 
   /// Збирає товар із карти JSON. Приведення типів явні.
   factory StockItem.fromJson(Map<String, Object?> json) {
-    return StockItem(
-      sku: json['sku'] as String,
-      name: json['name'] as String,
-      category: json['category'] as String,
-      quantity: json['quantity'] as int,
-      price: (json['price'] as num).toDouble(),
-      suppliedOn: DateTime.parse(json['suppliedOn'] as String),
-    );
+    try {
+      return StockItem(
+        sku: json['sku'] as String,
+        name: json['name'] as String,
+        category: json['category'] as String,
+        quantity: json['quantity'] as int,
+        price: (json['price'] as num).toDouble(),
+        suppliedOn: DateTime.parse(json['suppliedOn'] as String),
+      );
+    } on TypeError {
+      throw const FormatException('поля товару мають хибний тип');
+    }
   }
 
   /// Рядок поставки вигляду `артикул|назва|категорія|кількість|ціна|рррр-мм-дд`.

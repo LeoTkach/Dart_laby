@@ -30,13 +30,22 @@ Handler buildHandler(StockStore store, {void Function(String line)? log}) {
     if (minRaw != null && minQuantity == null) {
       return _json(400, {'error': 'minQty має бути цілим числом'});
     }
-    final items =
-        await store.filter(category: category, minQuantity: minQuantity);
-    return _json(200, [for (final item in items) item.toJson()]);
+    try {
+      final items =
+          await store.filter(category: category, minQuantity: minQuantity);
+      return _json(200, [for (final item in items) item.toJson()]);
+    } on FormatException catch (error) {
+      return _json(500, {'error': error.message});
+    }
   });
 
   router.get('/items/<sku>', (Request request, String sku) async {
-    final item = await store.findBySku(sku);
+    final StockItem? item;
+    try {
+      item = await store.findBySku(sku);
+    } on FormatException catch (error) {
+      return _json(500, {'error': error.message});
+    }
     if (item == null) {
       return _json(404, {'error': 'немає артикула $sku'});
     }
@@ -63,6 +72,8 @@ Handler buildHandler(StockStore store, {void Function(String line)? log}) {
     }
     try {
       await store.add(item);
+    } on FormatException catch (error) {
+      return _json(500, {'error': error.message});
     } on StateError catch (error) {
       return _json(409, {'error': error.message});
     }
